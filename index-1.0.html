@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI错题本 - 小学生学习助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563EB;
+            --primary-light: #3B82F6;
+            --primary-dark: #1E40AF;
+            --secondary: #10B981;
+            --success: #059669;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            height: 100vh;
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* ===== 顶部导航 ===== */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .user-info {
+            font-size: 13px;
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 16px;
+        }
+
+        /* ===== 内容区域 ===== */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ===== 卡片 ===== */
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ===== 进度条 ===== */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* ===== 网格布局 ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .grid-item {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+        }
+
+        .grid-item:active {
+            transform: scale(0.98);
+            background: var(--border);
+        }
+
+        .grid-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .grid-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* ===== 问题列表 ===== */
+        .question-item {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .question-item:active {
+            transform: translateX(4px);
+            background: var(--bg);
+        }
+
+        .question-content {
+            flex: 1;
+        }
+
+        .question-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+
+        .question-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--warning);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .question-action {
+            display: flex;
+            gap: 4px;
+        }
+
+        .action-icon {
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        .action-icon:active {
+            background: var(--border);
+        }
+
+        /* ===== 按钮 ===== */
+        .btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .btn-primary:active {
+            background: var(--primary-dark);
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--primary);
+            border: 1px solid var(--border);
+            margin: 4px;
+        }
+
+        .btn-secondary:active {
+            background: var(--border);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 12px;
+            margin: 4px;
+        }
+
+        /* ===== 上传区域 ===== */
+        .upload-area {
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        .upload-area:active {
+            background: var(--border);
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* ===== 详情页 ===== */
+        .detail-header {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 16px 0 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .solution {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .step {
+            margin: 8px 0;
+            padding: 8px;
+            background: var(--surface);
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            border: 1px solid var(--border);
+        }
+
+        .step-num {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 22px;
+            margin-right: 6px;
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--bg);
+            color: var(--text-primary);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            margin: 4px;
+            border: 1px solid var(--border);
+        }
+
+        /* ===== 操作按钮 ===== */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: white;
+        }
+
+        .action-btn-1 {
+            background: var(--secondary);
+        }
+
+        .action-btn-2 {
+            background: var(--warning);
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
+        }
+
+        /* ===== 底部导航 ===== */
+        .footer {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: var(--bg);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+            position: relative;
+        }
+
+        .nav-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: var(--danger);
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* ===== 模态框 ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            animation: fadeIn 0.2s ease-in;
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--surface);
+            padding: 28px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 380px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .modal-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* ===== 衍生题 ===== */
+        .derivative-question-card {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .derivative-question-num {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .derivative-question-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            padding: 8px;
+            background: var(--surface);
+            border-radius: 6px;
+        }
+
+        .answer-box {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .answer-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .answer-result {
+            font-size: 11px;
+            margin-top: 4px;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .answer-result.correct {
+            background: #D1FAE5;
+            color: var(--success);
+        }
+
+        .answer-result.incorrect {
+            background: #FEE2E2;
+            color: var(--danger);
+        }
+
+        /* ===== 空状态 ===== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-text {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== 滚动 ===== */
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .content::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* ===== 提示框 ===== */
+        .alert {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            border-left: 4px solid var(--warning);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .alert.info {
+            border-left-color: var(--primary);
+        }
+
+        .alert.success {
+            border-left-color: var(--secondary);
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 600px) {
+            .container {
+                max-width: 100%;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <div class="header">
+            <div class="header-title">学习助手</div>
+            <div class="user-info">⭐ 积分: <span id="pointsDisplay">280</span></div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 首页 -->
+            <div class="page active" id="home">
+                <div class="card">
+                    <div class="card-title">📚 本周学习进度</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 68%"></div>
+                    </div>
+                    <div class="progress-text">已学习 68%</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🎯 错题掌握率</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 45%"></div>
+                    </div>
+                    <div class="progress-text" id="masteredText">已掌握 0/0道</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">✨ 快速开始</div>
+                    <div class="grid-2">
+                        <div class="grid-item" onclick="switchPage('photo', 1)">
+                            <div class="grid-icon">📷</div>
+                            <div class="grid-label">拍照识别</div>
+                        </div>
+                        <div class="grid-item" onclick="switchPage('library', 2)">
+                            <div class="grid-icon">📖</div>
+                            <div class="grid-label">我的错题</div>
+                        </div>
+                        <div class="grid-item" onclick="switchPage('weak', 3)">
+                            <div class="grid-icon">💪</div>
+                            <div class="grid-label">弱项巩固</div>
+                        </div>
+                        <div class="grid-item" onclick="switchPage('similar', 4)">
+                            <div class="grid-icon">🎲</div>
+                            <div class="grid-label">相似出卷</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📌 最近错题</div>
+                    <div id="recentQuestionsContainer"></div>
+                </div>
+            </div>
+
+            <!-- 拍照识别页 -->
+            <div class="page" id="photo">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; font-weight: 600;">
+                    <span onclick="switchPage('home', 0)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                    <span>拍照识别</span>
+                </div>
+
+                <div class="card">
+                    <div class="upload-area" onclick="triggerPhotoUpload()">
+                        <div class="upload-icon">📸</div>
+                        <div class="upload-text">点击拍照或选择图片</div>
+                        <div class="upload-hint">支持识别图片中的文字</div>
+                    </div>
+                    <input type="file" id="photoInput" style="display: none;" accept="image/*">
+                    <div id="photoPreview" style="display: none; margin-top: 16px;">
+                        <img id="previewImg" style="width: 100%; border-radius: 8px; margin-bottom: 12px; max-height: 300px; object-fit: cover;">
+                        <div id="recognitionResult" class="loading" style="display: none;">
+                            <span style="display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top: 2px solid var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+                            <span>正在识别文字...</span>
+                        </div>
+                        <div id="resultText" style="display: none; background: var(--bg); border-radius: 8px; padding: 12px; font-size: 13px; max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+                </div>
+
+                <div class="alert success" style="display: none;" id="recognitionSuccess">
+                    ✅ 识别成功！点击下方导入按钮
+                </div>
+
+                <button class="btn btn-primary" id="importBtn" style="display: none;" onclick="importQuestion()">
+                    导入识别结果
+                </button>
+
+                <div class="alert">
+                    💡 提示：在明亮环境下拍照，确保文字清晰，识别效果会更好
+                </div>
+            </div>
+
+            <!-- 错题库页 -->
+            <div class="page" id="library">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600;">
+                        <span onclick="switchPage('home', 0)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                        <span>我的错题</span>
+                    </div>
+                    <span id="questionCount" style="font-size: 12px; color: var(--text-secondary); background: var(--bg); padding: 4px 8px; border-radius: 6px;">共0道</span>
+                </div>
+
+                <div id="libraryContainer"></div>
+            </div>
+
+            <!-- 错题详情页 -->
+            <div class="page" id="detail">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; font-weight: 600;">
+                    <span onclick="switchPage('library', 2)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                    <span>错题详情</span>
+                </div>
+
+                <div class="detail-header">
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;" id="detailQuestionNum">题目 #0</div>
+                    <div style="background: var(--bg); border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.6;" id="detailQuestionContent">
+                        <strong>题目：</strong> 暂无内容
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">⭐ 难度评级</div>
+                    <div style="text-align: center; padding: 12px; background: var(--bg); border-radius: 8px;">
+                        <span style="font-size: 20px;" id="detailDifficulty">⭐⭐⭐</span>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;" id="detailDifficultyText">中等难度</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📝 错题信息</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.8;">
+                        <div>来源：<span id="detailSource">随堂测验</span></div>
+                        <div>错误原因：<span id="detailErrorReason">未标记</span></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🤖 AI智能解题</div>
+                    <div class="solution">
+                        <div style="font-size: 13px; line-height: 1.6;" id="detailSolution">
+                            系统将为你展示解题步骤
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-btn action-btn-1" onclick="goToDerivativeQuestions()">
+                        <span>🎲 举一反三</span>
+                    </button>
+                    <button class="action-btn action-btn-2" onclick="deleteCurrentQuestion()">
+                        <span>🗑️ 删除</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 举一反三页 -->
+            <div class="page" id="derivative">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; font-weight: 600;">
+                    <span onclick="switchPage('detail', -1)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                    <span>举一反三</span>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📚 原题回顾</div>
+                    <div style="background: var(--bg); border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; line-height: 1.8; color: var(--text-primary);" id="derivativeOriginal">
+                        原题内容
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🎲 类似题目练习</div>
+                    <div id="derivativeQuestionsContainer"></div>
+                </div>
+
+                <button class="btn btn-primary" onclick="checkDerivativeAnswers()">
+                    ✅ 完成练习
+                </button>
+            </div>
+
+            <!-- 弱项巩固页 -->
+            <div class="page" id="weak">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; font-weight: 600;">
+                    <span onclick="switchPage('home', 0)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                    <span>弱项巩固</span>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📊 薄弱知识点</div>
+                    <div style="margin-bottom: 12px;">
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">📐 几何图形 <span style="color: var(--danger); float: right;">65%</span></div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 65%; background: var(--danger);"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">🔤 分数计算 <span style="color: var(--warning); float: right;">52%</span></div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 52%; background: var(--warning);"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">📊 比例关系 <span style="color: var(--secondary); float: right;">38%</span></div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 38%; background: var(--secondary);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="switchPage('home', 0)">
+                    📚 开始强化练习
+                </button>
+            </div>
+
+            <!-- 相似出卷页 -->
+            <div class="page" id="similar">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 18px; font-weight: 600;">
+                    <span onclick="switchPage('home', 0)" style="cursor: pointer; color: var(--text-secondary);">←</span>
+                    <span>相似出卷</span>
+                </div>
+
+                <div class="card">
+                    <div class="upload-area" onclick="triggerExamUpload()">
+                        <div class="upload-icon">📄</div>
+                        <div class="upload-text">上传试卷图片</div>
+                        <div class="upload-hint">AI会生成相似试卷</div>
+                    </div>
+                    <input type="file" id="examInput" style="display: none;" accept="image/*">
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📋 生成的试卷</div>
+                    <div style="background: var(--bg); border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">相似试卷 #1</div>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">✓ 8道题 ✓ 难度一致</div>
+                        <button class="btn btn-secondary btn-small">查看</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="footer">
+            <div class="nav-item active" onclick="switchPage('home', 0)">
+                <div class="nav-icon">🏠</div>
+                <div>首页</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('photo', 1)">
+                <div class="nav-icon">📷</div>
+                <div>拍照</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('library', 2)">
+                <div class="nav-icon">📚</div>
+                <div>错题库</div>
+                <div class="nav-badge" id="libraryBadge" style="display: none;">0</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('weak', 3)">
+                <div class="nav-icon">💪</div>
+                <div>巩固</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modalIcon">🎉</div>
+            <div class="modal-title" id="modalTitle">完成</div>
+            <div class="modal-text" id="modalText">操作成功</div>
+            <button class="btn btn-primary" id="modalConfirmBtn" onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 数据管理 =====
+        let questionDatabase = [];
+        let currentQuestionId = null;
+        let currentRecognizedText = '';
+
+        // 从 localStorage 读取数据
+        function loadData() {
+            const saved = localStorage.getItem('questionDatabase');
+            if (saved) {
+                questionDatabase = JSON.parse(saved);
+            }
+            updateUI();
+        }
+
+        // 保存数据到 localStorage
+        function saveData() {
+            localStorage.setItem('questionDatabase', JSON.stringify(questionDatabase));
+            updateUI();
+        }
+
+        // 生成唯一ID
+        function generateId() {
+            return Date.now().toString();
+        }
+
+        // 更新UI统计
+        function updateUI() {
+            const count = questionDatabase.length;
+            document.getElementById('libraryBadge').textContent = count;
+            document.getElementById('libraryBadge').style.display = count > 0 ? 'flex' : 'none';
+            document.getElementById('questionCount').textContent = `共${count}道`;
+
+            const masteredCount = questionDatabase.filter(q => q.mastered).length;
+            document.getElementById('masteredText').textContent = `已掌握 ${masteredCount}/${count}道`;
+
+            updateRecentQuestions();
+            updateLibraryList();
+        }
+
+        // 更新最近错题显示
+        function updateRecentQuestions() {
+            const container = document.getElementById('recentQuestionsContainer');
+            const recent = questionDatabase.slice(0, 2);
+            
+            if (recent.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div style="font-size: 12px;">暂无错题，快去拍照识别吧！</div></div>';
+                return;
+            }
+
+            container.innerHTML = recent.map(q => `
+                <div class="question-item" onclick="viewQuestion('${q.id}')">
+                    <div class="question-content">
+                        <div class="question-title">${q.title}</div>
+                        <div class="question-meta">
+                            <span>${q.subject}</span>
+                            <span class="badge">⭐${'⭐'.repeat(q.difficulty)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 更新错题库列表
+        function updateLibraryList() {
+            const container = document.getElementById('libraryContainer');
+            
+            if (questionDatabase.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📚</div>
+                        <div class="empty-text">还没有错题呢</div>
+                        <button class="btn btn-primary" onclick="switchPage('photo', 1)">
+                            开始拍照识别
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = questionDatabase.map((q, idx) => `
+                <div class="question-item" onclick="viewQuestion('${q.id}')">
+                    <div class="question-content">
+                        <div class="question-title">${q.title}</div>
+                        <div class="question-meta">
+                            <span>${q.subject}</span>
+                            <span class="badge">⭐${'⭐'.repeat(q.difficulty)}</span>
+                            ${q.mastered ? '<span style="color: var(--success);">✅ 已掌握</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="question-action">
+                        <span class="action-icon" onclick="event.stopPropagation(); deleteQuestion('${q.id}')">🗑️</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===== 页面切换 =====
+        function switchPage(pageName, navIndex) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageName).classList.add('active');
+            
+            if (navIndex >= 0) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelectorAll('.nav-item')[navIndex]?.classList.add('active');
+            }
+            
+            document.querySelector('.content').scrollTop = 0;
+        }
+
+        // ===== 拍照功能 =====
+        function triggerPhotoUpload() {
+            document.getElementById('photoInput').click();
+        }
+
+        function triggerExamUpload() {
+            document.getElementById('examInput').click();
+        }
+
+        // ===== 图片识别 =====
+        document.getElementById('photoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = document.getElementById('previewImg');
+                img.src = event.target.result;
+                document.getElementById('photoPreview').style.display = 'block';
+                recognizeTextSimple(event.target.result);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        async function recognizeTextSimple(imageData) {
+            const resultDiv = document.getElementById('recognitionResult');
+            const resultText = document.getElementById('resultText');
+            const importBtn = document.getElementById('importBtn');
+            const successAlert = document.getElementById('recognitionSuccess');
+
+            resultDiv.style.display = 'flex';
+            resultText.style.display = 'none';
+            importBtn.style.display = 'none';
+            successAlert.style.display = 'none';
+
+            try {
+                setTimeout(() => {
+                    const demoText = `35 × 8 + 35 × 6 - 4 × 35`;
+                    
+                    currentRecognizedText = demoText;
+                    resultText.innerHTML = `<strong>识别结果：</strong><br><br>${demoText}`;
+                    resultText.style.display = 'block';
+                    importBtn.style.display = 'block';
+                    successAlert.style.display = 'block';
+                    resultDiv.style.display = 'none';
+                }, 1500);
+
+            } catch (error) {
+                console.error('识别失败:', error);
+                resultText.innerHTML = '识别失败，请重试或检查网络连接';
+                resultText.style.display = 'block';
+                resultDiv.style.display = 'none';
+            }
+        }
+
+        // ===== 导入题目 =====
+        function importQuestion() {
+            if (!currentRecognizedText) return;
+
+            const newQuestion = {
+                id: generateId(),
+                title: currentRecognizedText,
+                content: currentRecognizedText,
+                subject: '数学',
+                difficulty: 3,
+                source: '拍照识别',
+                errorReason: '待标记',
+                solution: '第一步：观察题目，找出共同的因子\n第二步：利用提取公因子的方法\n第三步：逐步计算得出答案',
+                mastered: false,
+                createdAt: new Date().toISOString()
+            };
+
+            questionDatabase.unshift(newQuestion);
+            saveData();
+            showModal('importSuccess');
+        }
+
+        // ===== 查看题目详情 =====
+        function viewQuestion(id) {
+            const question = questionDatabase.find(q => q.id === id);
+            if (!question) return;
+
+            currentQuestionId = id;
+            document.getElementById('detailQuestionNum').textContent = `题目 #${questionDatabase.indexOf(question) + 1}`;
+            document.getElementById('detailQuestionContent').innerHTML = `<strong>题目：</strong> ${question.title}`;
+            document.getElementById('detailDifficulty').textContent = '⭐'.repeat(question.difficulty);
+            document.getElementById('detailDifficultyText').textContent = 
+                question.difficulty <= 2 ? '简单' : question.difficulty === 3 ? '中等' : '困难';
+            document.getElementById('detailSource').textContent = question.source;
+            document.getElementById('detailErrorReason').textContent = question.errorReason;
+            document.getElementById('detailSolution').textContent = question.solution;
+
+            switchPage('detail', -1);
+        }
+
+        // ===== 生成衍生题 =====
+        function goToDerivativeQuestions() {
+            const question = questionDatabase.find(q => q.id === currentQuestionId);
+            if (!question) return;
+
+            document.getElementById('derivativeOriginal').innerHTML = question.title;
+            
+            // 生成衍生题
+            const derivatives = generateDerivativeQuestions(question.title);
+            
+            const container = document.getElementById('derivativeQuestionsContainer');
+            container.innerHTML = derivatives.map((d, idx) => `
+                <div class="derivative-question-card">
+                    <div class="derivative-question-num">第 ${idx + 1} 题</div>
+                    <div class="derivative-question-text">${d.question}</div>
+                    <div class="answer-box">
+                        <div class="answer-label">你的答案：</div>
+                        <input type="text" class="answer-input derivative-answer" data-index="${idx}" data-answer="${d.answer}" placeholder="请输入答案">
+                    </div>
+                </div>
+            `).join('');
+
+            switchPage('derivative', -1);
+        }
+
+        // ===== 生成衍生题 - 核心算法 =====
+        function generateDerivativeQuestions(originalTitle) {
+            // 识别题目类型
+            const questionType = detectQuestionType(originalTitle);
+            let derivatives = [];
+            
+            switch(questionType) {
+                case 'factorMultiplication':
+                    derivatives = generateFactorMultiplicationDerivatives(originalTitle);
+                    break;
+                case 'mixedOperations':
+                    derivatives = generateMixedOperationsDerivatives(originalTitle);
+                    break;
+                case 'simpleCalculation':
+                    derivatives = generateSimpleCalculationDerivatives(originalTitle);
+                    break;
+                default:
+                    derivatives = generateDefaultDerivatives();
+            }
+            
+            return derivatives;
+        }
+
+        // ===== 识别题目类型 =====
+        function detectQuestionType(title) {
+            const normalized = title.trim();
+            
+            // 提取所有数字和运算符
+            const numbers = (normalized.match(/\d+/g) || []).length;
+            const operators = (normalized.match(/[+\-×÷x*]/g) || []).length;
+            
+            // 关键修复：用更精准的方法识别分配律
+            // 特征：至少2个"数字×数字"对 + 至少1个加减符号
+            const multiplicationPairs = (normalized.match(/\d+\s*[×x*]\s*\d+/g) || []);
+            const addMinusOps = (normalized.match(/[+\-]/g) || []);
+            
+            // 如果有至少2个"数字×数字"对，且有至少1个加减符号，就是分配律型
+            if (multiplicationPairs.length >= 2 && addMinusOps.length >= 1) {
+                return 'factorMultiplication';
+            }
+            
+            // 多个运算符 = 混合运算
+            if (operators >= 2) {
+                return 'mixedOperations';
+            }
+            
+            // 单个运算符 = 简单计算
+            if (operators === 1) {
+                return 'simpleCalculation';
+            }
+            
+            return 'default';
+        }
+
+        // ===== 生成提取公因子型衍生题 =====
+        function generateFactorMultiplicationDerivatives(originalTitle) {
+            const derivatives = [];
+            
+            // 提取所有数字（保持顺序）
+            const allNumbers = (originalTitle.match(/\d+/g) || []).map(Number);
+            
+            // 提取所有加减运算符（项间运算符）
+            const operators = (originalTitle.match(/[+\-]/g) || []);
+            
+            // 验证逻辑：
+            // 项数 = 运算符数 + 1
+            // 数字总数 = 项数 × 2（因为每项是"数字×数字"）
+            const numTerms = operators.length + 1;
+            const expectedNumbers = numTerms * 2;
+            
+            // 如果数字个数不符合预期，说明结构异常，使用默认生成
+            if (allNumbers.length !== expectedNumbers) {
+                return generateDefaultDerivatives();
+            }
+            
+            // 生成5个不同的衍生题
+            for (let i = 0; i < 5; i++) {
+                // 对每个数字都进行变化
+                const newNumbers = generateVariedNumbers(allNumbers, 15, 60);
+                
+                // 构建表达式
+                let question = '';
+                for (let j = 0; j < numTerms; j++) {
+                    const num1 = newNumbers[j * 2];
+                    const num2 = newNumbers[j * 2 + 1];
+                    
+                    if (j === 0) {
+                        question = `${num1} × ${num2}`;
+                    } else {
+                        question += ` ${operators[j - 1]} ${num1} × ${num2}`;
+                    }
+                }
+                
+                // 计算答案
+                const answer = calculateAnswer(newNumbers, operators, numTerms);
+                
+                derivatives.push({
+                    question: question,
+                    answer: answer.toString()
+                });
+            }
+            
+            return derivatives;
+        }
+        
+        // ===== 计算衍生题答案 =====
+        function calculateAnswer(numbers, operators, numTerms) {
+            // 第1步：计算各项的乘法
+            const terms = [];
+            for (let i = 0; i < numTerms; i++) {
+                const num1 = numbers[i * 2];
+                const num2 = numbers[i * 2 + 1];
+                terms.push(num1 * num2);
+            }
+            
+            // 第2步：按运算符进行加减
+            let result = terms[0];
+            for (let i = 0; i < operators.length; i++) {
+                if (operators[i] === '+') {
+                    result += terms[i + 1];
+                } else if (operators[i] === '-') {
+                    result -= terms[i + 1];
+                }
+            }
+            
+            return result;
+        }
+
+        // ===== 生成混合运算型衍生题 =====
+        function generateMixedOperationsDerivatives(originalTitle) {
+            const derivatives = [];
+            
+            const numbers = (originalTitle.match(/\d+/g) || []).map(Number);
+            const operators = originalTitle.match(/[+\-×÷x*]/g) || [];
+            
+            for (let i = 0; i < 5; i++) {
+                const newNumbers = generateVariedNumbers(numbers, 10, 100);
+                let question = newNumbers[0].toString();
+                
+                for (let j = 0; j < operators.length && j < newNumbers.length - 1; j++) {
+                    question += ` ${operators[j]} ${newNumbers[j + 1]}`;
+                }
+                
+                const answer = evaluateMathExpression(question);
+                
+                derivatives.push({
+                    question: question,
+                    answer: answer.toString()
+                });
+            }
+            
+            return derivatives;
+        }
+
+        // ===== 生成简单计算型衍生题 =====
+        function generateSimpleCalculationDerivatives(originalTitle) {
+            const derivatives = [];
+            
+            const numbers = (originalTitle.match(/\d+/g) || []).map(Number);
+            const operator = (originalTitle.match(/[+\-×÷x*]/g) || ['+'])[0];
+            
+            for (let i = 0; i < 5; i++) {
+                const newNumbers = generateVariedNumbers(numbers, 5, 100);
+                const question = `${newNumbers[0]} ${operator} ${newNumbers[1]}`;
+                const answer = evaluateMathExpression(question);
+                
+                derivatives.push({
+                    question: question,
+                    answer: answer.toString()
+                });
+            }
+            
+            return derivatives;
+        }
+
+        // ===== 生成默认衍生题 =====
+        function generateDefaultDerivatives() {
+            return [
+                { question: '25 + 35', answer: '60' },
+                { question: '48 - 18', answer: '30' },
+                { question: '12 × 8', answer: '96' },
+                { question: '72 ÷ 9', answer: '8' },
+                { question: '50 - 20 + 15', answer: '45' }
+            ];
+        }
+
+        // ===== 生成相似数字 - 参数化 =====
+        function generateVariedNumbers(originalNumbers, minVal, maxVal) {
+            const newNumbers = [];
+            
+            for (let num of originalNumbers) {
+                // 在原数基础上，±20% 的范围内随机变化
+                const variance = Math.floor(num * 0.2);
+                let newNum = num + Math.floor((Math.random() - 0.5) * variance * 2);
+                
+                // 确保数字在合理范围内
+                newNum = Math.max(minVal, Math.min(maxVal, newNum));
+                newNum = Math.max(1, newNum);
+                
+                newNumbers.push(newNum);
+            }
+            
+            return newNumbers;
+        }
+
+        // ===== 构建提取公因子表达式 =====
+        function buildFactorMultiplicationExpression(numbers, operators) {
+            if (numbers.length < 2) return '0';
+            
+            // 关键修复：保持"成对"的结构
+            // 原题: 35 × 8 + 35 × 6 - 4 × 35
+            // 结构: [第1对] [运算符1] [第2对] [运算符2] [第3对] ...
+            
+            let expression = '';
+            let numberIndex = 0;
+            
+            // 第一对
+            if (numberIndex + 1 < numbers.length) {
+                expression = `${numbers[numberIndex]} × ${numbers[numberIndex + 1]}`;
+                numberIndex += 2;
+            }
+            
+            // 后续的对，每对前面有一个运算符
+            for (let opIndex = 0; opIndex < operators.length; opIndex++) {
+                if (numberIndex + 1 < numbers.length) {
+                    expression += ` ${operators[opIndex]} ${numbers[numberIndex]} × ${numbers[numberIndex + 1]}`;
+                    numberIndex += 2;
+                }
+            }
+            
+            return expression;
+        }
+
+        // ===== 计算提取公因子结果 =====
+        function calculateFactorMultiplicationResult(numbers, operators) {
+            if (numbers.length < 2) return 0;
+            
+            // 先计算所有乘法（按成对方式）
+            const multiplications = [];
+            for (let i = 0; i < numbers.length; i += 2) {
+                if (i + 1 < numbers.length) {
+                    multiplications.push(numbers[i] * numbers[i + 1]);
+                }
+            }
+            
+            // 再按运算符进行加减
+            let result = multiplications[0] || 0;
+            for (let i = 0; i < operators.length && i + 1 < multiplications.length; i++) {
+                if (operators[i] === '+' || operators[i] === '加') {
+                    result += multiplications[i + 1];
+                } else if (operators[i] === '-' || operators[i] === '减') {
+                    result -= multiplications[i + 1];
+                }
+            }
+            
+            return result;
+        }
+
+        // ===== 计算数学表达式（支持 ×、÷、+、-） =====
+        function evaluateMathExpression(expression) {
+            try {
+                // 规范化表达式
+                let expr = expression
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/x/g, '*');
+                
+                // 提取数字和操作符
+                const tokens = expr.match(/\d+(\.\d+)?|[+\-*/]/g) || [];
+                if (tokens.length === 0) return 0;
+                
+                // 第一步：处理乘法和除法
+                let processed = [parseFloat(tokens[0])];
+                for (let i = 1; i < tokens.length; i += 2) {
+                    const operator = tokens[i];
+                    const operand = parseFloat(tokens[i + 1]);
+                    
+                    if (operator === '*') {
+                        processed[processed.length - 1] *= operand;
+                    } else if (operator === '/') {
+                        processed[processed.length - 1] /= operand;
+                    } else {
+                        processed.push(operator);
+                        processed.push(operand);
+                    }
+                }
+                
+                // 第二步：处理加法和减法
+                let result = processed[0];
+                for (let i = 1; i < processed.length; i += 2) {
+                    const operator = processed[i];
+                    const operand = processed[i + 1];
+                    
+                    if (operator === '+') {
+                        result += operand;
+                    } else if (operator === '-') {
+                        result -= operand;
+                    }
+                }
+                
+                return Math.round(result);
+            } catch (error) {
+                console.error('计算错误:', error);
+                return 0;
+            }
+        }
+
+        // ===== 检查衍生题答案 =====
+        function checkDerivativeAnswers() {
+            const answers = document.querySelectorAll('.derivative-answer');
+            let correct = 0;
+            let total = answers.length;
+            
+            answers.forEach(input => {
+                const userAnswer = input.value.trim();
+                const correctAnswer = input.dataset.answer;
+                
+                if (userAnswer === correctAnswer) {
+                    correct++;
+                }
+            });
+
+            const score = Math.round((correct / total) * 100);
+            showModal('derivativeComplete', `做对了 ${correct}/${total} 题！\n正确率 ${score}%\n${score >= 80 ? '👏 棒极了！' : '继续加油！'}`);
+        }
+
+        // ===== 删除题目 =====
+        function deleteQuestion(id) {
+            if (confirm('确定要删除这道题吗？')) {
+                questionDatabase = questionDatabase.filter(q => q.id !== id);
+                saveData();
+            }
+        }
+
+        function deleteCurrentQuestion() {
+            if (currentQuestionId) {
+                deleteQuestion(currentQuestionId);
+                switchPage('library', 2);
+            }
+        }
+
+        // ===== 模态框 =====
+        function showModal(type, customText) {
+            const modal = document.getElementById('modal');
+            const icon = document.getElementById('modalIcon');
+            const title = document.getElementById('modalTitle');
+            const text = document.getElementById('modalText');
+
+            const messages = {
+                importSuccess: {
+                    icon: '✅',
+                    title: '导入成功',
+                    text: '题目已添加到错题库！'
+                },
+                derivativeComplete: {
+                    icon: '🎉',
+                    title: '完成练习',
+                    text: customText || '衍生题练习完成！'
+                }
+            };
+
+            const msg = messages[type] || messages.importSuccess;
+            icon.textContent = msg.icon;
+            title.textContent = msg.title;
+            text.textContent = msg.text;
+
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // 初始化
+        loadData();
+    </script>
+</body>
+</html>
